@@ -1,0 +1,69 @@
+services:
+    formbricks:
+        image: ghcr.io/formbricks/formbricks:latest
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        environment:
+            TZ: "Europe/Berlin"
+            WEBAPP_URL: "https://${DOMAIN}"
+            NEXTAUTH_URL: "https://${DOMAIN}"
+            DATABASE_URL: "postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/formbricks?schema=public"
+            NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
+            ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+            CRON_SECRET: ${CRON_SECRET}
+            REDIS_URL: "redis://redis:6379"
+            EMAIL_VERIFICATION_DISABLED: 1
+            PASSWORD_RESET_DISABLED: 1
+        volumes:
+            - saml_volume:/home/nextjs/apps/web/saml-connection
+        labels:
+            caddy_0: ${DOMAIN}
+            caddy_0.reverse_proxy: "{{upstreams 3000}}"
+            caddy_0.encode: zstd gzip
+        restart: unless-stopped
+        networks:
+            - default
+            - main-proxy
+
+    postgres:
+        image: pgvector/pgvector:pg17
+        environment:
+            TZ: "Europe/Berlin"
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+        volumes:
+            - db_volume:/var/lib/postgresql/data
+        healthcheck:
+            test: [ "CMD-SHELL", "pg_isready -U postgres || exit 1" ]
+            interval: 5s
+            timeout: 3s
+            retries: 30
+            start_period: 30s
+        restart: unless-stopped
+
+    redis:
+        image: valkey/valkey:8
+        command: valkey-server --appendonly yes --maxmemory 200mb --maxmemory-policy allkeys-lru
+        environment:
+            TZ: "Europe/Berlin"
+        volumes:
+            - redis_volume:/data
+        mem_limit: 256m
+        healthcheck:
+            test: [ "CMD", "valkey-cli", "ping" ]
+            interval: 5s
+            timeout: 3s
+            retries: 30
+            start_period: 10s
+        restart: unless-stopped
+
+volumes:
+    db_volume:
+    redis_volume:
+    saml_volume:
+
+networks:
+    main-proxy:
+        external: true
