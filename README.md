@@ -1,8 +1,8 @@
-## Formbricks Docker Setup
+# Formbricks Docker
 
-A short Docker setup for a self-hosted Formbricks instance with `Postgres` and `Redis`.
+A short Docker setup for a self-hosted Formbricks instance.
 
-### Quick start
+## Quick start
 
 1. Prepare files and start the stack:
 
@@ -18,13 +18,13 @@ cp .env.example .env
 docker compose up -d && docker compose logs -f
 ```
 
-### Included services
+## Included services
 
 - `formbricks` (web app)
 - `postgres` (database)
 - `redis` (cache/queue)
 
-### Notes
+## Notes
 
 - The `main-proxy` network must already exist as an external network.
 - Reverse proxy labels are preconfigured for Caddy.
